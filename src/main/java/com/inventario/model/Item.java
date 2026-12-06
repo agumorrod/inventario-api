@@ -30,7 +30,7 @@ public class Item {
 
     // Respetando el nombre exacto de tu columna en PostgreSQL
     @OneToOne(cascade = CascadeType.ALL)
-    @JoinColumn(name = "id_ampflificador")
+    @JoinColumn(name = "id_amplificador")
     private Amplificador amplificador;
 
     @OneToOne(cascade = CascadeType.ALL)
