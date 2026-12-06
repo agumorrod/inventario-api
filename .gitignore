@@ -1,0 +1,6 @@
+target/
+.idea/
+.vscode/
+*.iml
+credentials.json
+application-local.properties
