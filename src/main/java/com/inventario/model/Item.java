@@ -2,7 +2,10 @@ package com.inventario.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
+
+import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,7 +22,7 @@ public class Item {
     private String nombre;
 
     @Column(nullable = false)
-    private OffsetDateTime creado = OffsetDateTime.now();
+    private OffsetDateTime creado = OffsetDateTime.now(Clock.system(ZoneId.of("Europe/Madrid")));
 
     @Column(nullable = false)
     private String tipo;

@@ -2,7 +2,10 @@ package com.inventario.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
+
+import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 
 @Entity
 @Table(name = "tipo_item", schema = "sch_inventario")
@@ -16,5 +19,5 @@ public class TipoItem {
     @Column(unique = true)
     private String nombre;
 
-    private OffsetDateTime creado = OffsetDateTime.now();
+    private OffsetDateTime creado = OffsetDateTime.now(Clock.system(ZoneId.of("Europe/Madrid")) );
 }

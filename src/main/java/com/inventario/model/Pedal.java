@@ -2,7 +2,10 @@ package com.inventario.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
+
+import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 
 @Entity
 @Table(name = "pedal", schema = "sch_inventario")
@@ -29,7 +32,7 @@ public class Pedal {
     private Boolean admitePilas;
 
     @Column(nullable = false)
-    private OffsetDateTime creado = OffsetDateTime.now();
+    private OffsetDateTime creado = OffsetDateTime.now(Clock.system(ZoneId.of("Europe/Madrid")) );
 
     private String comentario;
 }
