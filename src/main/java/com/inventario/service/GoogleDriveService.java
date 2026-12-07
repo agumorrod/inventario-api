@@ -4,13 +4,11 @@ import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
 import com.google.api.client.http.InputStreamContent;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.drive.Drive;
-import com.google.api.services.drive.DriveScopes;
 import com.google.api.services.drive.model.File;
 import com.google.auth.http.HttpCredentialsAdapter;
-import com.google.auth.oauth2.GoogleCredentials;
+import com.google.auth.oauth2.UserCredentials;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -25,16 +23,24 @@ public class GoogleDriveService {
     @Value("${google.drive.folder.id}")
     private String folderId;
 
-    @Value("${google.drive.credentials.path}")
-    private Resource credentialsResource;
+    @Value("${google.drive.client.id}")
+    private String clientId;
+
+    @Value("${google.drive.client.secret}")
+    private String clientSecret;
+
+    @Value("${google.drive.refresh.token}")
+    private String refreshToken;
 
     private Drive driveService;
 
     @PostConstruct
     public void init() throws GeneralSecurityException, IOException {
-        GoogleCredentials credentials = GoogleCredentials
-                .fromStream(credentialsResource.getInputStream())
-                .createScoped(Collections.singleton(DriveScopes.DRIVE_FILE));
+        UserCredentials credentials = UserCredentials.newBuilder()
+                .setClientId(clientId)
+                .setClientSecret(clientSecret)
+                .setRefreshToken(refreshToken)
+                .build();
 
         this.driveService = new Drive.Builder(
                 GoogleNetHttpTransport.newTrustedTransport(),
