@@ -40,13 +40,15 @@ public class ItemController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // 3. Crear un nuevo item (enviando el JSON con guitarra/pedal/cable/amplificador anidado)
+    // 3. Crear un nuevo item (enviando el JSON con
+    // guitarra/pedal/cable/amplificador anidado)
     @PostMapping
     public ResponseEntity<Item> crearItem(@RequestBody Item item) {
         return ResponseEntity.ok(itemRepository.save(item));
     }
 
-    // 4. Subir una foto a Google Drive y asociarla al Item
+    // 4. Subir una foto a Google Drive dentro de la carpeta Item_X y asociarla al
+    // Item
     @PostMapping(value = "/{idItem}/fotos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Foto> subirFoto(
             @PathVariable Long idItem,
@@ -56,7 +58,7 @@ public class ItemController {
         Item item = itemRepository.findById(idItem)
                 .orElseThrow(() -> new RuntimeException("Item no encontrado"));
 
-        String driveFileId = driveService.uploadFile(archivo);
+        String driveFileId = driveService.uploadFile(archivo, idItem);
 
         Foto foto = new Foto();
         foto.setUrl(driveFileId);
@@ -80,17 +82,39 @@ public class ItemController {
                 .body(imagenBytes);
     }
 
-    // 6. Eliminar un item (borra también sus fotos de Google Drive)
+    // 5.1. Eliminar una foto suelta (de Google Drive y de la base de datos)
+    @DeleteMapping("/fotos/{idFoto}")
+    public ResponseEntity<Void> eliminarFoto(@PathVariable Long idFoto) throws IOException {
+        Foto foto = fotoRepository.findById(idFoto)
+                .orElseThrow(() -> new RuntimeException("Foto no encontrada"));
+
+        // 1. Borrar el archivo en Google Drive
+        if (foto.getUrl() != null) {
+            driveService.deleteFile(foto.getUrl());
+        }
+
+        // 2. Quitar la foto de la lista del Item (orphanRemoval = true se encarga del
+        // DELETE en PostgreSQL)
+        Item item = foto.getItem();
+        if (item != null) {
+            item.getFotos().remove(foto);
+            itemRepository.save(item);
+        } else {
+            fotoRepository.delete(foto);
+        }
+
+        return ResponseEntity.noContent().build();
+    }
+
+    // 6. Eliminar un item (borra su carpeta Item_X completa en Google Drive)
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarItem(@PathVariable Long id) throws IOException {
         Item item = itemRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Item no encontrado"));
 
-        for (Foto foto : item.getFotos()) {
-            if (foto.getUrl() != null) {
-                driveService.deleteFile(foto.getUrl());
-            }
-        }
+        // Elimina la carpeta Item_X junto con todas sus fotos en Drive
+        driveService.deleteItemFolder(id);
+
         itemRepository.delete(item);
         return ResponseEntity.noContent().build();
     }

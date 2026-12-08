@@ -5,6 +5,7 @@ import com.google.api.client.http.InputStreamContent;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.drive.Drive;
 import com.google.api.services.drive.model.File;
+import com.google.api.services.drive.model.FileList;
 import com.google.auth.http.HttpCredentialsAdapter;
 import com.google.auth.oauth2.UserCredentials;
 import jakarta.annotation.PostConstruct;
@@ -50,10 +51,12 @@ public class GoogleDriveService {
                 .build();
     }
 
-    public String uploadFile(MultipartFile multipartFile) throws IOException {
+    public String uploadFile(MultipartFile multipartFile, Long itemId) throws IOException {
+        String itemFolderId = getOrCreateItemFolder(itemId);
+
         File fileMetadata = new File();
         fileMetadata.setName(System.currentTimeMillis() + "_" + multipartFile.getOriginalFilename());
-        fileMetadata.setParents(Collections.singletonList(folderId));
+        fileMetadata.setParents(Collections.singletonList(itemFolderId));
 
         InputStreamContent mediaContent = new InputStreamContent(
                 multipartFile.getContentType(),
@@ -67,6 +70,40 @@ public class GoogleDriveService {
         return uploadedFile.getId();
     }
 
+    private String getOrCreateItemFolder(Long itemId) throws IOException {
+        String existingFolderId = findItemFolderId(itemId);
+        if (existingFolderId != null) {
+            return existingFolderId;
+        }
+
+        File folderMetadata = new File();
+        folderMetadata.setName("Item_" + itemId);
+        folderMetadata.setMimeType("application/vnd.google-apps.folder");
+        folderMetadata.setParents(Collections.singletonList(folderId));
+
+        File createdFolder = driveService.files().create(folderMetadata)
+                .setFields("id")
+                .execute();
+
+        return createdFolder.getId();
+    }
+
+    private String findItemFolderId(Long itemId) throws IOException {
+        String folderName = "Item_" + itemId;
+        String query = String.format(
+                "mimeType='application/vnd.google-apps.folder' and name='%s' and '%s' in parents and trashed=false",
+                folderName, folderId
+        );
+
+        FileList result = driveService.files().list()
+                .setQ(query)
+                .setSpaces("drive")
+                .setFields("files(id)")
+                .execute();
+
+        return result.getFiles().isEmpty() ? null : result.getFiles().get(0).getId();
+    }
+
     public byte[] downloadFile(String fileId) throws IOException {
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         driveService.files().get(fileId).executeMediaAndDownloadTo(outputStream);
@@ -75,5 +112,12 @@ public class GoogleDriveService {
 
     public void deleteFile(String fileId) throws IOException {
         driveService.files().delete(fileId).execute();
+    }
+
+    public void deleteItemFolder(Long itemId) throws IOException {
+        String itemFolderId = findItemFolderId(itemId);
+        if (itemFolderId != null) {
+            driveService.files().delete(itemFolderId).execute();
+        }
     }
 }
