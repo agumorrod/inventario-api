@@ -23,6 +23,15 @@ public class Amplificador {
     private String modelo;
 
     @Column(nullable = false)
+    private Integer potencia;
+
+    @Column(nullable = true)
+    private Integer impedancia;
+
+    @Column(nullable = false)
+    private String altavoz;
+
+    @Column(nullable = false)
     private Integer canales;
 
     @Column(nullable = false)
