@@ -76,7 +76,7 @@ public class GlobalExceptionHandler {
     // 5. Archivo demasiado pesado (supera el límite configurado en application.properties)
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handleMaxSizeException(MaxUploadSizeExceededException ex, HttpServletRequest request) {
-        return buildResponse(HttpStatus.PAYLOAD_TOO_LARGE, "Archivo demasiado grande", "La imagen supera el tamaño máximo permitido (15 MB).", request.getRequestURI(), null);
+        return buildResponse(HttpStatus.CONTENT_TOO_LARGE, "Archivo demasiado grande", "La imagen supera el tamaño máximo permitido (15 MB).", request.getRequestURI(), null);
     }
 
     // 6. Falta la parte 'archivo' en el form-data o JSON mal formado

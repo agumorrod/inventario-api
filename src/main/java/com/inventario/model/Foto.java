@@ -1,5 +1,9 @@
 package com.inventario.model;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -14,12 +18,17 @@ public class Foto {
     private Long idFoto;
 
     // Almacena el ID del archivo en Google Drive
+    @Column(nullable = false)
     private String url;
 
     @Column(nullable = false)
     private String nombre;
 
+    @Column(nullable = true)
     private String comentario;
+
+    @Column(nullable = false)
+    private OffsetDateTime creado = OffsetDateTime.now(Clock.system(ZoneId.of("Europe/Madrid")));
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_item", nullable = false)

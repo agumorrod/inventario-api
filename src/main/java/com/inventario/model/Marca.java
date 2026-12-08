@@ -21,5 +21,6 @@ public class Marca {
     @Column(nullable = false)
     private OffsetDateTime creado = Clock.systemDefaultZone().instant().atOffset(java.time.ZoneId.systemDefault().getRules().getOffset(java.time.Instant.now()));
 
+    @Column(nullable = true)
     private String comentario;
 }

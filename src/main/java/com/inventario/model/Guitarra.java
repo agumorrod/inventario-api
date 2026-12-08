@@ -19,6 +19,7 @@ public class Guitarra {
     @Column(name = "numero_serie", unique = true)
     private String numeroSerie;
 
+    @Column(name = "modelo", nullable = true)
     private String modelo;
 
     @Column(name = "radio_mastil")
@@ -30,6 +31,7 @@ public class Guitarra {
     @Column(name = "madera_cuerpo")
     private String maderaCuerpo;
 
+    @Column(name = "pastillas", nullable = true)
     private String pastillas;
 
     @Column(name = "pastillas_configuracion")
@@ -44,5 +46,6 @@ public class Guitarra {
     @Column(nullable = false)
     private OffsetDateTime creado = OffsetDateTime.now(Clock.system(ZoneId.of("Europe/Madrid")) );
 
+    @Column(name = "comentarios", nullable = true)
     private String comentarios;
 }

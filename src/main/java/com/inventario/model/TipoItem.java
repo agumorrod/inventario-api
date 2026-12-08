@@ -19,5 +19,6 @@ public class TipoItem {
     @Column(unique = true)
     private String nombre;
 
+    @Column(nullable = false)
     private OffsetDateTime creado = OffsetDateTime.now(Clock.system(ZoneId.of("Europe/Madrid")) );
 }

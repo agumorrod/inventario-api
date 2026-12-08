@@ -1,8 +1,14 @@
 package com.inventario.controller;
 
+import com.inventario.dto.*;
+import com.inventario.mapper.CatalogoMapper;
+import com.inventario.mapper.ItemMapper;
 import com.inventario.model.*;
 import com.inventario.repository.*;
 import com.inventario.service.GoogleDriveService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/items")
 @RequiredArgsConstructor
+@Tag(name = "Inventario", description = "Gestión de equipamiento musical e imágenes en Google Drive")
 public class ItemController {
 
     private final ItemRepository itemRepository;
@@ -22,35 +29,46 @@ public class ItemController {
     private final MarcaRepository marcaRepository;
     private final TipoItemRepository tipoItemRepository;
     private final GoogleDriveService driveService;
+    private final ItemMapper itemMapper;
+    private final CatalogoMapper catalogoMapper;
 
-    // 1. Listar todos los items (o filtrar por ?tipo=Guitarra)
+    @Operation(summary = "Listar todos los items", description = "Permite filtrar opcionalmente por tipo (Guitarra, Pedal, Amplificador, Cable)")
     @GetMapping
-    public List<Item> listarItems(@RequestParam(required = false) String tipo) {
-        if (tipo != null && !tipo.isBlank()) {
-            return itemRepository.findByTipo(tipo);
-        }
-        return itemRepository.findAll();
+    public List<ItemResponseDTO> listarItems(@RequestParam(required = false) String tipo) {
+        List<Item> items = (tipo != null && !tipo.isBlank())
+                ? itemRepository.findByTipo(tipo)
+                : itemRepository.findAll();
+
+        return items.stream()
+                .map(itemMapper::toResponseDTO)
+                .toList();
     }
 
-    // 2. Obtener un item por ID
+    @Operation(summary = "Obtener detalle de un item por ID")
     @GetMapping("/{id}")
-    public ResponseEntity<Item> obtenerItem(@PathVariable Long id) {
+    public ResponseEntity<ItemResponseDTO> obtenerItem(@PathVariable Long id) {
         return itemRepository.findById(id)
+                .map(itemMapper::toResponseDTO)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // 3. Crear un nuevo item (enviando el JSON con
-    // guitarra/pedal/cable/amplificador anidado)
+    @Operation(summary = "Crear un nuevo item")
     @PostMapping
-    public ResponseEntity<Item> crearItem(@RequestBody Item item) {
-        return ResponseEntity.ok(itemRepository.save(item));
+    public ResponseEntity<ItemResponseDTO> crearItem(@Valid @RequestBody ItemRequestDTO request) {
+        Marca marca = marcaRepository.findById(request.idMarca())
+                .orElseThrow(() -> new RuntimeException("Marca no encontrada con ID: " + request.idMarca()));
+
+        Item item = itemMapper.toEntity(request);
+        item.setMarca(marca);
+
+        Item guardado = itemRepository.save(item);
+        return ResponseEntity.ok(itemMapper.toResponseDTO(guardado));
     }
 
-    // 4. Subir una foto a Google Drive dentro de la carpeta Item_X y asociarla al
-    // Item
+    @Operation(summary = "Subir una foto a la carpeta Item_X en Google Drive")
     @PostMapping(value = "/{idItem}/fotos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<Foto> subirFoto(
+    public ResponseEntity<FotoResponseDTO> subirFoto(
             @PathVariable Long idItem,
             @RequestParam("archivo") MultipartFile archivo,
             @RequestParam(value = "comentario", required = false) String comentario) throws IOException {
@@ -66,10 +84,11 @@ public class ItemController {
         foto.setComentario(comentario);
         foto.setItem(item);
 
-        return ResponseEntity.ok(fotoRepository.save(foto));
+        Foto fotoGuardada = fotoRepository.save(foto);
+        return ResponseEntity.ok(itemMapper.toFotoResponseDTO(fotoGuardada));
     }
 
-    // 5. Descargar/ver una foto privada desde Google Drive mediante proxy
+    @Operation(summary = "Visualizar imagen mediante proxy seguro")
     @GetMapping("/fotos/{idFoto}/imagen")
     public ResponseEntity<byte[]> verFoto(@PathVariable Long idFoto) throws IOException {
         Foto foto = fotoRepository.findById(idFoto)
@@ -82,19 +101,16 @@ public class ItemController {
                 .body(imagenBytes);
     }
 
-    // 5.1. Eliminar una foto suelta (de Google Drive y de la base de datos)
+    @Operation(summary = "Eliminar una foto individual de Drive y BD")
     @DeleteMapping("/fotos/{idFoto}")
     public ResponseEntity<Void> eliminarFoto(@PathVariable Long idFoto) throws IOException {
         Foto foto = fotoRepository.findById(idFoto)
                 .orElseThrow(() -> new RuntimeException("Foto no encontrada"));
 
-        // 1. Borrar el archivo en Google Drive
         if (foto.getUrl() != null) {
             driveService.deleteFile(foto.getUrl());
         }
 
-        // 2. Quitar la foto de la lista del Item (orphanRemoval = true se encarga del
-        // DELETE en PostgreSQL)
         Item item = foto.getItem();
         if (item != null) {
             item.getFotos().remove(foto);
@@ -106,32 +122,39 @@ public class ItemController {
         return ResponseEntity.noContent().build();
     }
 
-    // 6. Eliminar un item (borra su carpeta Item_X completa en Google Drive)
+    @Operation(summary = "Eliminar un item completo y su carpeta Item_X en Drive")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarItem(@PathVariable Long id) throws IOException {
         Item item = itemRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Item no encontrado"));
 
-        // Elimina la carpeta Item_X junto con todas sus fotos en Drive
         driveService.deleteItemFolder(id);
-
         itemRepository.delete(item);
+
         return ResponseEntity.noContent().build();
     }
 
     // --- Endpoints auxiliares para combos del Frontend ---
+    @Operation(summary = "Listar marcas disponibles")
     @GetMapping("/marcas")
-    public List<Marca> listarMarcas() {
-        return marcaRepository.findAll();
+    public List<MarcaDTO> listarMarcas() {
+        return marcaRepository.findAll().stream()
+                .map(catalogoMapper::toMarcaDTO)
+                .toList();
     }
 
+    @Operation(summary = "Crear una nueva marca")
     @PostMapping("/marcas")
-    public Marca crearMarca(@RequestBody Marca marca) {
-        return marcaRepository.save(marca);
+    public MarcaDTO crearMarca(@RequestBody MarcaDTO marcaDto) {
+        Marca marca = catalogoMapper.toMarcaEntity(marcaDto);
+        return catalogoMapper.toMarcaDTO(marcaRepository.save(marca));
     }
 
+    @Operation(summary = "Listar tipos de item")
     @GetMapping("/tipos")
-    public List<TipoItem> listarTipos() {
-        return tipoItemRepository.findAll();
+    public List<TipoItemDTO> listarTipos() {
+        return tipoItemRepository.findAll().stream()
+                .map(catalogoMapper::toTipoItemDTO)
+                .toList();
     }
 }

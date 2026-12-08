@@ -34,5 +34,6 @@ public class Pedal {
     @Column(nullable = false)
     private OffsetDateTime creado = OffsetDateTime.now(Clock.system(ZoneId.of("Europe/Madrid")) );
 
+    @Column(nullable = true)
     private String comentario;
 }
