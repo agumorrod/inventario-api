@@ -27,20 +27,20 @@ public class Item {
     @Column(nullable = false)
     private String tipo;
 
-    @OneToOne(cascade = CascadeType.ALL)
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "id_guitarra")
     private Guitarra guitarra;
 
     // Respetando el nombre exacto de tu columna en PostgreSQL
-    @OneToOne(cascade = CascadeType.ALL)
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "id_amplificador")
     private Amplificador amplificador;
 
-    @OneToOne(cascade = CascadeType.ALL)
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "id_pedal")
     private Pedal pedal;
 
-    @OneToOne(cascade = CascadeType.ALL)
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "id_cable")
     private Cable cable;
 

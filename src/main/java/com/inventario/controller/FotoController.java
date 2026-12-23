@@ -2,6 +2,7 @@ package com.inventario.controller;
 
 import com.inventario.dto.FotoResponseDTO;
 import com.inventario.dto.FotoUpdateDTO;
+import com.inventario.dto.GaleriaItemDTO;
 import com.inventario.service.FotoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -67,4 +68,17 @@ public class FotoController {
         fotoService.eliminarFoto(idFoto);
         return ResponseEntity.noContent().build();
     }
+
+    @Operation(summary = "Marcar una foto como favorita (foto principal del item)")
+    @PatchMapping("/fotos/{idFoto}/favorita")
+    public ResponseEntity<FotoResponseDTO> marcarFavorita(@PathVariable Long idFoto) {
+        return ResponseEntity.ok(fotoService.marcarComoFavorita(idFoto));
+    }
+
+    @Operation(summary = "Obtener galería de fotos agrupada por tipo de item (Guitarra, Amplificador, Pedal, Cable)")
+    @GetMapping("/galeria")
+    public ResponseEntity<List<GaleriaItemDTO>> obtenerGaleria(@RequestParam(required = false) String tipo) {
+        return ResponseEntity.ok(fotoService.obtenerGaleriaPorTipo(tipo));
+    }
+
 }

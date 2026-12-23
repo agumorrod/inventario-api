@@ -8,6 +8,7 @@ public record FotoResponseDTO(
         String nombre,
         String comentario,
         String urlImagen,
-        @JsonFormat(pattern = "dd/MM/yyyy HH:mm:ss")
+        Boolean favorita,
+        @JsonFormat(pattern = "dd/MM/yyyy HH:mm:ss", timezone = "Europe/Madrid")
         OffsetDateTime creado
 ) {}

@@ -2,6 +2,7 @@ package com.inventario.service;
 
 import com.inventario.dto.FotoResponseDTO;
 import com.inventario.dto.FotoUpdateDTO;
+import com.inventario.dto.GaleriaItemDTO;
 import com.inventario.mapper.ItemMapper;
 import com.inventario.model.Foto;
 import com.inventario.model.Item;
@@ -97,5 +98,42 @@ public class FotoService {
         } else {
             fotoRepository.delete(foto);
         }
+    }
+
+    @Transactional
+    public FotoResponseDTO marcarComoFavorita(Long idFoto) {
+        Foto foto = fotoRepository.findById(idFoto)
+                .orElseThrow(() -> new RuntimeException("Foto no encontrada con ID: " + idFoto));
+
+        // 1. Quitamos el estado favorita a las demás fotos de este mismo item
+        fotoRepository.desmarcarFavoritasPorItem(foto.getItem().getIdItem());
+
+        // 2. Marcamos esta foto como favorita
+        foto.setFavorita(true);
+        Foto guardada = fotoRepository.save(foto);
+
+        return itemMapper.toFotoResponseDTO(guardada);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GaleriaItemDTO> obtenerGaleriaPorTipo(String tipo) {
+        List<Item> items = (tipo != null && !tipo.isBlank())
+                ? itemRepository.findByTipo(tipo)
+                : itemRepository.findAll();
+
+        return items.stream()
+                .map(item -> {
+                    List<FotoResponseDTO> fotosOrdenadas = itemMapper.mapFotosOrdenadas(item.getFotos());
+                    FotoResponseDTO principal = fotosOrdenadas.isEmpty() ? null : fotosOrdenadas.get(0);
+
+                    return new GaleriaItemDTO(
+                            item.getIdItem(),
+                            item.getNombre(),
+                            item.getTipo(),
+                            item.getMarca() != null ? item.getMarca().getNombre() : null,
+                            principal,
+                            fotosOrdenadas);
+                })
+                .toList();
     }
 }

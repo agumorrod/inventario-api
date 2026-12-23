@@ -30,6 +30,9 @@ public class Foto {
     @Column(nullable = false)
     private OffsetDateTime creado = OffsetDateTime.now(Clock.system(ZoneId.of("Europe/Madrid")));
 
+    @Column(nullable = false)
+    private Boolean favorita = false;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_item", nullable = false)
     @JsonIgnore
