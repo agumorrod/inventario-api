@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -34,6 +35,7 @@ public class ItemController {
 
     @Operation(summary = "Listar todos los items", description = "Permite filtrar opcionalmente por tipo (Guitarra, Pedal, Amplificador, Cable)")
     @GetMapping
+    @Transactional(readOnly = true)
     public List<ItemResponseDTO> listarItems(@RequestParam(required = false) String tipo) {
         List<Item> items = (tipo != null && !tipo.isBlank())
                 ? itemRepository.findByTipo(tipo)
@@ -46,6 +48,7 @@ public class ItemController {
 
     @Operation(summary = "Obtener detalle de un item por ID")
     @GetMapping("/{id}")
+    @Transactional(readOnly = true)
     public ResponseEntity<ItemResponseDTO> obtenerItem(@PathVariable Long id) {
         return itemRepository.findById(id)
                 .map(itemMapper::toResponseDTO)
@@ -90,6 +93,7 @@ public class ItemController {
 
     @Operation(summary = "Visualizar imagen mediante proxy seguro")
     @GetMapping("/fotos/{idFoto}/imagen")
+    @Transactional(readOnly = true)
     public ResponseEntity<byte[]> verFoto(@PathVariable Long idFoto) throws IOException {
         Foto foto = fotoRepository.findById(idFoto)
                 .orElseThrow(() -> new RuntimeException("Foto no encontrada"));
@@ -137,6 +141,7 @@ public class ItemController {
     // --- Endpoints auxiliares para combos del Frontend ---
     @Operation(summary = "Listar marcas disponibles")
     @GetMapping("/marcas")
+    @Transactional(readOnly = true)
     public List<MarcaDTO> listarMarcas() {
         return marcaRepository.findAll().stream()
                 .map(catalogoMapper::toMarcaDTO)
@@ -152,6 +157,7 @@ public class ItemController {
 
     @Operation(summary = "Listar tipos de item")
     @GetMapping("/tipos")
+    @Transactional(readOnly = true)
     public List<TipoItemDTO> listarTipos() {
         return tipoItemRepository.findAll().stream()
                 .map(catalogoMapper::toTipoItemDTO)
