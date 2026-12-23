@@ -10,11 +10,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
@@ -22,11 +20,10 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/items")
 @RequiredArgsConstructor
-@Tag(name = "Inventario", description = "Gestión de equipamiento musical e imágenes en Google Drive")
+@Tag(name = "Inventario", description = "Gestión de equipamiento musical")
 public class ItemController {
 
     private final ItemRepository itemRepository;
-    private final FotoRepository fotoRepository;
     private final MarcaRepository marcaRepository;
     private final TipoItemRepository tipoItemRepository;
     private final GoogleDriveService driveService;
@@ -67,63 +64,6 @@ public class ItemController {
 
         Item guardado = itemRepository.save(item);
         return ResponseEntity.ok(itemMapper.toResponseDTO(guardado));
-    }
-
-    @Operation(summary = "Subir una foto a la carpeta Item_X en Google Drive")
-    @PostMapping(value = "/{idItem}/fotos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<FotoResponseDTO> subirFoto(
-            @PathVariable Long idItem,
-            @RequestParam("archivo") MultipartFile archivo,
-            @RequestParam(value = "comentario", required = false) String comentario) throws IOException {
-
-        Item item = itemRepository.findById(idItem)
-                .orElseThrow(() -> new RuntimeException("Item no encontrado"));
-
-        String driveFileId = driveService.uploadFile(archivo, idItem);
-
-        Foto foto = new Foto();
-        foto.setUrl(driveFileId);
-        foto.setNombre(archivo.getOriginalFilename() != null ? archivo.getOriginalFilename() : "foto.jpg");
-        foto.setComentario(comentario);
-        foto.setItem(item);
-
-        Foto fotoGuardada = fotoRepository.save(foto);
-        return ResponseEntity.ok(itemMapper.toFotoResponseDTO(fotoGuardada));
-    }
-
-    @Operation(summary = "Visualizar imagen mediante proxy seguro")
-    @GetMapping("/fotos/{idFoto}/imagen")
-    @Transactional(readOnly = true)
-    public ResponseEntity<byte[]> verFoto(@PathVariable Long idFoto) throws IOException {
-        Foto foto = fotoRepository.findById(idFoto)
-                .orElseThrow(() -> new RuntimeException("Foto no encontrada"));
-
-        byte[] imagenBytes = driveService.downloadFile(foto.getUrl());
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.IMAGE_JPEG)
-                .body(imagenBytes);
-    }
-
-    @Operation(summary = "Eliminar una foto individual de Drive y BD")
-    @DeleteMapping("/fotos/{idFoto}")
-    public ResponseEntity<Void> eliminarFoto(@PathVariable Long idFoto) throws IOException {
-        Foto foto = fotoRepository.findById(idFoto)
-                .orElseThrow(() -> new RuntimeException("Foto no encontrada"));
-
-        if (foto.getUrl() != null) {
-            driveService.deleteFile(foto.getUrl());
-        }
-
-        Item item = foto.getItem();
-        if (item != null) {
-            item.getFotos().remove(foto);
-            itemRepository.save(item);
-        } else {
-            fotoRepository.delete(foto);
-        }
-
-        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Eliminar un item completo y su carpeta Item_X en Drive")
