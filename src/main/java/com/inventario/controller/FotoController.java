@@ -52,8 +52,8 @@ public class FotoController {
     @PostMapping(value = "/{idItem}/fotos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<List<FotoResponseDTO>> subirFotos(
             @PathVariable Long idItem,
-            @RequestParam("archivos") List<MultipartFile> archivos,
-            @RequestParam(value = "comentario", required = false) String comentario) throws IOException {
+            @RequestPart("archivos") List<MultipartFile> archivos,
+            @RequestPart(value = "comentario", required = false) String comentario) throws IOException {
         return ResponseEntity.ok(fotoService.subirVariasFotos(idItem, archivos, comentario));
     }
 
