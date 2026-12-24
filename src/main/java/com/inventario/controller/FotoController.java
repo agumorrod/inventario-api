@@ -36,13 +36,25 @@ public class FotoController {
         return ResponseEntity.ok(fotoService.obtenerFoto(idFoto));
     }
 
-    @Operation(summary = "Subir una nueva foto a la carpeta Item_X en Google Drive")
+    // @Operation(summary = "Subir una nueva foto a la carpeta Item_X en Google
+    // Drive")
+    // @PostMapping(value = "/{idItem}/fotos", consumes =
+    // MediaType.MULTIPART_FORM_DATA_VALUE)
+    // public ResponseEntity<FotoResponseDTO> subirFoto(
+    // @PathVariable Long idItem,
+    // @RequestParam("archivo") MultipartFile archivo,
+    // @RequestParam(value = "comentario", required = false) String comentario)
+    // throws IOException {
+    // return ResponseEntity.ok(fotoService.subirFoto(idItem, archivo, comentario));
+    // }
+
+    @Operation(summary = "Subir una o varias fotos a la carpeta Item_X en Google Drive")
     @PostMapping(value = "/{idItem}/fotos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<FotoResponseDTO> subirFoto(
+    public ResponseEntity<List<FotoResponseDTO>> subirFotos(
             @PathVariable Long idItem,
-            @RequestParam("archivo") MultipartFile archivo,
+            @RequestParam("archivos") List<MultipartFile> archivos,
             @RequestParam(value = "comentario", required = false) String comentario) throws IOException {
-        return ResponseEntity.ok(fotoService.subirFoto(idItem, archivo, comentario));
+        return ResponseEntity.ok(fotoService.subirVariasFotos(idItem, archivos, comentario));
     }
 
     @Operation(summary = "Actualizar nombre o comentario de una foto")

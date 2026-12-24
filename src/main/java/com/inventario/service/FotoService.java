@@ -136,4 +136,41 @@ public class FotoService {
                 })
                 .toList();
     }
+
+    @Transactional
+    public List<FotoResponseDTO> subirVariasFotos(Long idItem, List<MultipartFile> archivos, String comentario)
+            throws IOException {
+        Item item = itemRepository.findById(idItem)
+                .orElseThrow(() -> new RuntimeException("Item no encontrado con ID: " + idItem));
+
+        boolean tieneFotosPrevias = !fotoRepository.findByItemIdItemOrderByFavoritaDescIdFotoAsc(idItem).isEmpty();
+        List<FotoResponseDTO> respuestas = new java.util.ArrayList<>();
+
+        for (int i = 0; i < archivos.size(); i++) {
+            MultipartFile archivo = archivos.get(i);
+            if (archivo.isEmpty())
+                continue;
+
+            String driveFileId = driveService.uploadFile(archivo, idItem);
+
+            Foto foto = new Foto();
+            foto.setUrl(driveFileId);
+            foto.setNombre(
+                    archivo.getOriginalFilename() != null ? archivo.getOriginalFilename() : "foto_" + (i + 1) + ".jpg");
+            foto.setComentario(comentario);
+            foto.setItem(item);
+
+            // Si el item no tenía fotos, marcamos la primera subida como favorita
+            // automáticamente
+            if (!tieneFotosPrevias && i == 0) {
+                foto.setFavorita(true);
+            }
+
+            Foto guardada = fotoRepository.save(foto);
+            respuestas.add(itemMapper.toFotoResponseDTO(guardada));
+        }
+
+        return respuestas;
+    }
+
 }
